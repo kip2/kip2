@@ -1,9 +1,13 @@
 name: GitHub-Profile-Summary-Cards
 
 on:
-  schedule: # execute every 24 hours
-    - cron: "* */24 * * *"
+  schedule: # execute once a day at 00:00 UTC
+    - cron: "0 0 * * *"
   workflow_dispatch:
+
+concurrency:
+  group: profile-summary-cards
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -13,16 +17,26 @@ jobs:
       contents: write
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v5
+      # main is protected by a ruleset that requires pull requests,
+      # so the cards are committed to a separate, unprotected branch.
+      - name: Switch to the profile-cards branch
+        run: |
+          if git fetch --depth=1 origin profile-cards:profile-cards; then
+            git switch profile-cards
+          else
+            git switch -c profile-cards
+          fi
+          git config push.autoSetupRemote true
       - uses: vn7n24fzkq/github-profile-summary-cards@release
         env: # default use ${{ secrets.SUMMARY_GITHUB_TOKEN }}, you should replace with your personal access token
           GITHUB_TOKEN: ${{ secrets.PROFILE_SUMMARY_CARDS_SECRET }}
         with:
           USERNAME: ${{ github.repository_owner }}
           # BRANCH_NAME is optional, default to main, branch name to push cards
-          BRANCH_NAME: "main"
+          BRANCH_NAME: "profile-cards"
           # UTC_OFFSET is optional, default to zero
-          UTC_OFFSET: 8 
+          UTC_OFFSET: 9
           # EXCLUDE is an optional comma seperated list of languages to exclude, defaults to ""
           EXCLUDE: ""
           # AUTO_PUSH is optional, a boolean variable default to true, whether automatically push generated files to desired branch 
